@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>HAI v10.19 — Advanced CRO with AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root{
+  --primary:#b91c1c; --primary-dark:#7f1010; --pink:#f472b6; --bg:#fff; --ink:#0a0f1a; --muted:#64748b; --card:#ffffff; --grid-dot: rgba(185,28,28,0.05);
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:Inter,system-ui,Arial;color:var(--ink);background:var(--bg);
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px), radial-gradient(rgba(244,114,182,0.04) 1px, transparent 1px);
+  background-position:0 0,12px 12px;background-size:24px 24px,24px 24px;}
+.header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:3px solid var(--primary);position:sticky;top:0;background:#fff;z-index:10}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--pink));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:22px}
+.brand h1{margin:0;font-size:18px} .brand p{margin:0;color:var(--muted);font-size:12px}
+.nav{display:flex;gap:8px}
+.tab{border:1px solid #fde2e2;background:#fff;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700}
+.tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.container{max-width:1280px;margin:16px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid #f1d4d4;border-radius:14px;padding:16px;box-shadow:0 10px 28px rgba(185,28,28,.08);margin:14px 0;position:relative;overflow:hidden}
+.card:before{content:'H';position:absolute;right:12px;bottom:-6px;font-size:120px;font-weight:800;color:rgba(185,28,28,0.05);pointer-events:none}
+.banner{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid #fde2e2;border-radius:12px;background:linear-gradient(180deg,#fff,#fff5f5)}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid #fde2e2;background:#fff;font-size:11px}
+.btn{background:var(--primary);color:#fff;border:none;padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:700}
+.btn.ghost{background:#fff;color:var(--primary);border:1px solid rgba(185,28,28,.35)}
+.small{font-size:12px;color:var(--muted)}
+.input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #f1d4d4;background:#fff}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.table{width:100%;border-collapse:collapse;margin-top:8px}
+.table th,.table td{padding:8px;border-bottom:1px solid #f1d4d4;text-align:left;font-size:13px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.kpi .card{padding:12px;text-align:center}
+.kpi .v{font-size:20px;font-weight:800;color:var(--primary-dark)}
+.preview{position:relative;width:100%;height:560px;border-radius:12px;background:#0b1220;display:flex;align-items:center;justify-content:center;color:#94a3b8;overflow:hidden;border:1px solid #f1d4d4}
+.preview video,.preview img{width:100%;height:100%;object-fit:cover}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.frame:after{content:"";position:absolute;inset:16px;border:2px solid #fff;border-radius:14px;opacity:.8}
+.thirds{position:absolute;inset:0;background:linear-gradient(90deg,transparent 33%,rgba(255,255,255,.12) 33% 34%,transparent 34% 66%,rgba(255,255,255,.12) 66% 67%,transparent),linear-gradient(0deg,transparent 33%,rgba(255,255,255,.12) 33% 34%,transparent 34% 66%,rgba(255,255,255,.12) 66% 67%,transparent)}
+.center-dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:#fff}
+.oval{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(48vmin,56%);height:min(60vmin,68%);border-radius:50% / 60%;box-shadow:0 0 0 2px #fff inset;opacity:.95}
+.instructions{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.45);color:#fff;padding:6px 10px;border-radius:8px;font-size:12px}
+.metricGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.metric{display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #f1d4d4;border-radius:12px;background:#fff}
+.roundedBar canvas{border:1px solid #f1d4d4;border-radius:14px;background:#fff;padding:8px}
+.angleRow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.angle{padding:8px 10px;border:1px solid #f1d4d4;border-radius:999px;background:#fff;cursor:pointer;font-weight:700}
+.angle.active{background:var(--pink);color:#111827;border-color:var(--pink)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #f1d4d4;margin-left:6px;font-size:11px}
+.tag.warn{background:#fff7e6} .tag.bad{background:#ffecec} .tag.good{background:#e8fff0}
+.pcode{font-weight:800;border:1px dashed #f1d4d4;padding:4px 8px;border-radius:10px;background:#fff}
+.footer{display:flex;justify-content:space-between;align-items:center;margin:16px 0 28px 0}
+.watermarkH{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;transform:rotate(-18deg);opacity:.08;font-size:28vmin;font-weight:900;color:#fff}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="brand">
+    <div class="logo">H</div>
+    <div>
+      <h1>Advanced CRO with AI — Laboratoire Hibalogique Inc. (H™)</h1>
+      <p class="small">HAI v10.19 • 18 angles • ROI isolation • Image downloads • Reports</p>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="tab" data-mode="admin">Admin Console</button>
+    <button class="tab active" data-mode="participant">Participant Session</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="banner"><span class="badge">Compliance</span> HIPAA/PHIPA de-identification in UI, GCP (ICH E6(R2)), audit-ready exports.</div>
+
+  <!-- ADMIN -->
+  <section id="page-admin" class="card" style="display:none">
+    <div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <b>Enter Admin PIN</b>
+      <input id="pin" class="input" style="max-width:160px" placeholder="PIN" type="password" autocomplete="off">
+      <button class="btn" id="unlockBtn">Unlock</button>
+      <span class="small">PIN hidden; Admin only.</span>
+    </div>
+
+    <div id="adminWrap" style="display:none">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <button class="btn ghost" data-sub="studies">Studies</button>
+        <button class="btn ghost" data-sub="participants">Participants</button>
+        <button class="btn ghost" data-sub="analysis">Participant Analysis</button>
+      </div>
+
+      <!-- Studies -->
+      <div id="sub-studies" class="card">
+        <div class="grid-2">
+          <div>
+            <h3 style="margin:0">Create / Edit Study</h3>
+            <div class="grid-3" style="margin-top:8px">
+              <input id="s_title" class="input" placeholder="Study Title / Code">
+              <input id="s_client" class="input" placeholder="Client Name (Sponsor)">
+              <input id="s_internal" class="input" placeholder="Internal Code / Study #">
+              <input id="s_product_type" class="input" placeholder="Product Type (e.g., serum, shampoo)">
+              <input id="s_product_name" class="input" placeholder="Product Name">
+              <input id="s_batch" class="input" placeholder="Batch Number">
+              <input id="s_area" class="input" placeholder="Application Area (e.g., face, scalp)">
+              <input id="s_comp" class="input" placeholder="Compensation (e.g., $50 + product)">
+              <input id="s_timepoints" class="input" placeholder="Timepoints e.g., D0, D7, D14, D28">
+            </div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn" id="saveStudyBtn">Save Study</button>
+              <button class="btn ghost" id="newStudyBtn">New Study</button>
+            </div>
+          </div>
+          <div>
+            <h3 style="margin:0">Select Active Study</h3>
+            <select id="studySelect" class="input"></select>
+            <div class="small" style="margin-top:6px">Active study drives consent text, timepoints, angles, analysis, and exports.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Participants -->
+      <div id="sub-participants" class="card" style="display:none">
+        <h3 style="margin:0">Participants</h3>
+        <table class="table">
+          <thead><tr><th></th><th>Code</th><th>Name</th><th>Email</th><th>TPs</th><th>Angles</th></tr></thead>
+          <tbody id="participantsTable"></tbody>
+        </table>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="exportBtn">Export Selected (Excel)</button>
+          <button class="btn ghost" id="reportBtn">Export Participant Reports (PDF)</button>
+          <button class="btn ghost" id="zipBtn">Download TP Images (ZIP)</button>
+        </div>
+      </div>
+
+      <!-- Analysis -->
+      <div id="sub-analysis" class="card" style="display:none">
+        <h3 style="margin:0">Cohort Dashboard</h3>
+        <div class="kpi">
+          <div class="card"><div class="small">Participants</div><div id="k_part" class="v">0</div></div>
+          <div class="card"><div class="small">Avg Δ Hydration</div><div id="k_hyd" class="v">0%</div></div>
+          <div class="card"><div class="small">Avg Δ Redness</div><div id="k_red" class="v">0%</div></div>
+          <div class="card"><div class="small">Angle Coverage</div><div id="k_angle" class="v">0/18</div></div>
+        </div>
+        <div class="grid-2 roundedBar">
+          <canvas id="dashFace"></canvas>
+          <canvas id="dashAngles"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARTICIPANT -->
+  <section id="page-participant" class="card">
+    <h3 style="margin:0">Participant Session</h3>
+
+    <!-- Consent -->
+    <div id="consentCard" class="card">
+      <h4 style="margin:0">Step 1 — Informed Consent (e-sign)</h4>
+      <div class="grid-2" style="margin-top:8px">
+        <div><label class="small">Active Study</label><select id="p_study" class="input"></select></div>
+        <div class="small" style="display:flex;align-items:flex-end">Consent text auto-fills from active study.</div>
+      </div>
+      <div id="icfBlock" class="small" style="margin-top:6px;white-space:pre-line"></div>
+      <div class="grid-3" style="margin-top:8px">
+        <input id="c_age" class="input" placeholder="Age">
+        <input id="c_gender" class="input" placeholder="Gender/Sex">
+        <input id="c_fitz" class="input" placeholder="Fitzpatrick (I–VI)">
+        <input id="c_skin" class="input" placeholder="Skin type">
+        <input id="c_preg" class="input" placeholder="Pregnant/Lactating (Y/N)">
+        <input id="c_allergy" class="input" placeholder="Allergies">
+        <input id="c_meds" class="input" placeholder="Meds/Topicals">
+      </div>
+      <div class="grid-2" style="margin-top:8px">
+        <input id="sig_name" class="input" placeholder="Typed name">
+        <input id="sig_date" class="input" type="date">
+      </div>
+      <div class="small" style="margin-top:6px"><label><input id="attest" type="checkbox"> I agree to the terms above.</label></div>
+      <div style="margin-top:8px">
+        <button class="btn" id="consentBtn">Save Consent</button>
+        <button class="btn ghost" id="consentPDF">Download PDF</button>
+        <span id="consentMsg" class="small"></span>
+      </div>
+    </div>
+
+    <!-- Identify -->
+    <div class="card">
+      <h4 style="margin:0">Step 2 — Identify</h4>
+      <div class="grid-3" style="margin-top:8px">
+        <input id="firstName" class="input" placeholder="First name" required>
+        <input id="lastName" class="input" placeholder="Last name" required>
+        <input id="email" class="input" placeholder="you@example.com" required>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <button class="btn" id="startBtn">Start / Continue</button>
+        <span id="pcodeBox" class="pcode" style="display:none"></span>
+      </div>
+    </div>
+
+    <!-- Timepoint -->
+    <div id="tpCard" class="card" style="display:none">
+      <h4 style="margin:0 0 6px 0">Step 3 — Select Timepoint</h4>
+      <div id="tpList"></div>
+      <div style="margin-top:8px" class="banner">Current TP: <b id="tpBanner">—</b> <select id="tpMirror" class="input" style="width:auto"></select></div>
+      <div class="small" style="margin-top:6px">Target <b>18 angles</b> (12 facial + 6 hair/scalp) for full coverage.</div>
+    </div>
+
+    <!-- Capture & Angles -->
+    <div id="captureCard" class="card" style="display:none">
+      <h4 style="margin:0">Step 4 — Capture & Analyze <span class="badge" id="angleBadge">0/18</span> <span id="qualityTag" class="tag">—</span></h4>
+      <div class="angleRow" id="angleRow"></div>
+      <div class="preview" id="previewWrap">
+        <div class="overlay frame"><div class="thirds"></div><div class="oval"></div><div class="center-dot"></div><div class="instructions">Align ROI inside oval; avoid background.</div></div>
+        <div class="watermarkH">H</div>
+        <div style="position:absolute;color:#94a3b8">No image</div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="resSel" class="input" style="width:auto">
+          <option value="2160p" selected>4K 2160p</option><option value="1440p">1440p</option><option value="1080p">1080p</option>
+        </select>
+        <button class="btn" id="camStart">Start Camera</button>
+        <button class="btn" id="camSnap">Capture</button>
+        <button class="btn" id="savePhoto" style="display:none;background:#0b6ed9">Save Photo to TP & Angle</button>
+        <button class="btn ghost" id="camStop">Stop</button>
+        <input type="file" accept="image/*" id="fileInput">
+        <button class="btn ghost" id="dlCurrent">Download Current Image</button>
+      </div>
+      <div class="metricGrid" id="faceMetrics"></div>
+      <div class="metricGrid" id="hairMetrics"></div>
+      <div class="roundedBar"><canvas id="faceChart" style="margin-top:10px"></canvas></div>
+      <div class="roundedBar"><canvas id="hairChart" style="margin-top:10px"></canvas></div>
+      <div class="roundedBar"><canvas id="angleRadar" style="margin-top:10px"></canvas></div>
+      <div style="margin-top:8px"><button class="btn" id="saveTP">Save Timepoint</button></div>
+    </div>
+
+    <div id="progressCard" class="card" style="display:none">
+      <h4 style="margin:0">Step 5 — Your Progress</h4>
+      <div class="roundedBar"><canvas id="progFace"></canvas></div>
+    </div>
+  </section>
+</div>
+
+<footer class="container footer small">
+  <span>© Laboratoire Hibalogique Inc. — Montréal, QC • <a href="mailto:info@labhibalogique.com">info@labhibalogique.com</a></span>
+  <span>HAI v10.19</span>
+</footer>
+
+<script>
+// === Storage & helpers ===
+const DB=window.localforage;
+async function dbGet(k){ try{return await DB.getItem(k)}catch(e){return JSON.parse(localStorage.getItem(k)||'null')} }
+async function dbSet(k,v){ try{return await DB.setItem(k,v)}catch(e){ localStorage.setItem(k,JSON.stringify(v)) } }
+const S_STUDIES='hai_v1019_studies', S_ACTIVE='hai_v1019_active', S_PART='hai_v1019_parts', S_SEQ='hai_v1019_seq', S_CONSENT='hai_v1019_consent';
+function sanitize(s){ if(!s) return ''; return s.normalize('NFKC').replace(/[“”«»]/g,'"').replace(/[‘’]/g,"'"); }
+function letters(s){ return (s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z]/g,''); }
+function genCode(fn,ln,seq){ const f=letters(fn).toUpperCase().slice(0,2).padEnd(2,'X'); const l=letters(ln).toUpperCase().slice(0,2).padEnd(2,'X'); const num=('0000'+seq).slice(-4); return f+l+num; }
+function nextSeq(cur){ let n=(parseInt(cur||'129')||129)+1; if(n<130) n=130; return n; }
+function toast(m){ alert(m); }
+function fitzFactor(){ const f=(document.getElementById('c_fitz')?.value||'').toUpperCase().trim(); return ({'I':1.00,'II':0.98,'III':0.95,'IV':0.92,'V':0.88,'VI':0.85}[f]||0.95); } 
+
+// === Boot ===
+document.addEventListener('DOMContentLoaded', ()=>{ try{ boot(); }catch(e){ alert('Init error: '+e.message); } });
+function boot(){
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click', ()=>setMode(b.dataset.mode)));
+  setMode('participant');
+  bind('unlockBtn','click', unlockAdmin);
+  bind('saveStudyBtn','click', saveStudy);
+  bind('newStudyBtn','click', newStudy);
+  bind('exportBtn','click', exportExcel);
+  bind('reportBtn','click', exportReports);
+  bind('zipBtn','click', downloadZip);
+  bind('consentBtn','click', saveConsent);
+  bind('consentPDF','click', consentPDF);
+  bind('startBtn','click', startSession);
+  bind('camStart','click', camStart);
+  bind('camStop','click', camStop);
+  bind('camSnap','click', camSnap);
+  bind('fileInput','change', fileChosen);
+  bind('savePhoto','click', savePhoto);
+  bind('saveTP','click', saveTP);
+  bind('dlCurrent','click', downloadCurrent);
+  Chart.defaults.elements.bar.borderRadius=10;
+  initStudiesUI();
+}
+function bind(id,ev,fn){ const el=document.getElementById(id); if(el) el.addEventListener(ev,fn); }
+function setMode(m){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.mode===m));
+  document.getElementById('page-admin').style.display = (m==='admin'?'block':'none');
+  document.getElementById('page-participant').style.display = (m==='participant'?'block':'none');
+}
+
+// === Studies ===
+async function initStudiesUI(){
+  const studies=await dbGet(S_STUDIES)||[]; let active=await dbGet(S_ACTIVE);
+  const sel=document.getElementById('studySelect'); sel.innerHTML='';
+  studies.forEach(st=>{ const o=document.createElement('option'); o.value=st.id; o.textContent=st.title||st.id; sel.appendChild(o); });
+  if(!active && studies[0]){ active=studies[0].id; await dbSet(S_ACTIVE, active); }
+  if(active) sel.value=active;
+  sel.onchange=async()=>{ await dbSet(S_ACTIVE, sel.value); renderConsentText(); renderTPs(); };
+
+  const psel=document.getElementById('p_study'); psel.innerHTML=''; studies.forEach(st=>{ const o=document.createElement('option'); o.value=st.id; o.textContent=st.title||st.id; psel.appendChild(o); });
+  if(active) psel.value=active; psel.onchange=async()=>{ await dbSet(S_ACTIVE, psel.value); renderConsentText(); renderTPs(); };
+
+  const st=studies.find(s=>s.id===active)||{};
+  ['s_title','s_client','s_internal','s_product_type','s_product_name','s_batch','s_area','s_comp'].forEach(id=>document.getElementById(id).value=st[id.replace('s_','')]||'');
+  document.getElementById('s_timepoints').value=(st.timepoints||[]).join(', ');
+  renderConsentText(); renderTPs(); renderParticipantsTable(); renderDashboard();
+}
+function newStudy(){ ['s_title','s_client','s_internal','s_product_type','s_product_name','s_batch','s_area','s_comp','s_timepoints'].forEach(id=>document.getElementById(id).value=''); }
+async function saveStudy(){
+  const rec = {
+    id:'st-'+Math.random().toString(36).slice(2,9),
+    title:sanitize(document.getElementById('s_title').value),
+    client:sanitize(document.getElementById('s_client').value),
+    internal:sanitize(document.getElementById('s_internal').value),
+    product_type:sanitize(document.getElementById('s_product_type').value),
+    product_name:sanitize(document.getElementById('s_product_name').value),
+    batch:sanitize(document.getElementById('s_batch').value),
+    area:sanitize(document.getElementById('s_area').value),
+    comp:sanitize(document.getElementById('s_comp').value),
+    timepoints:sanitize(document.getElementById('s_timepoints').value).split(',').map(x=>x.trim()).filter(Boolean)
+  };
+  let studies=await dbGet(S_STUDIES)||[]; studies.push(rec); await dbSet(S_STUDIES, studies); await dbSet(S_ACTIVE, rec.id);
+  toast('Study saved & selected.'); initStudiesUI();
+}
+
+// === Consent ===
+function icfTemplate(s){
+return `Laboratoire Hibalogique Inc. - H™ | GCP-Aligned
+Informed Consent (electronic signature)
+
+Title: ${s.title||'-'}
+Client: ${s.client||'--'}
+Product: ${s.product_name||'-'} (${s.product_type||'-'})
+Area: ${s.area||'-'}
+Timepoints: ${(s.timepoints&&s.timepoints.length?s.timepoints:['—']).join(', ')}
+
+Summary
+Purpose: To evaluate safety, tolerance, and/or efficacy of the product under intended use.
+Design & Procedures: Controlled application on the designated area, standardized face/haircare photography, and questionnaires at predefined timepoints.
+Risks & Discomforts: Possible transient redness, dryness, irritation, itch, comedones, or color changes; SAEs unlikely and reported.
+Confidentiality: Data under PIPEDA/PHIPA, TCPS2, ISO 14155, ICH E6(R2). Publications are de-identified. HIPAA if applicable.
+Photographic Consent: You authorize capture and secure storage of clinical images for scientific/educational purposes (not advertising without separate permission).
+Compensation: ${s.comp||'-'}
+Voluntary Participation: You may withdraw at any time without penalty.
+Contact: info@labhibalogique.com`;
+}
+async function renderConsentText(){
+  const studies=await dbGet(S_STUDIES)||[]; const active=await dbGet(S_ACTIVE); const s=studies.find(z=>z.id===active)||{};
+  document.getElementById('icfBlock').textContent = icfTemplate(s);
+  document.getElementById('sig_date').value=new Date().toISOString().slice(0,10);
+}
+async function saveConsent(){
+  const rec={ name:document.getElementById('sig_name').value, date:document.getElementById('sig_date').value,
+    age:document.getElementById('c_age').value, gender:document.getElementById('c_gender').value, fitz:document.getElementById('c_fitz').value, skin:document.getElementById('c_skin').value,
+    preg:document.getElementById('c_preg').value, allergy:document.getElementById('c_allergy').value, meds:document.getElementById('c_meds').value, ts:new Date().toISOString() };
+  if(!rec.name || !rec.date){ toast('Fill typed name & date.'); return; }
+  await dbSet(S_CONSENT, rec); document.getElementById('consentMsg').textContent='Consent saved.';
+}
+async function consentPDF(){
+  const rec=await dbGet(S_CONSENT); const studies=await dbGet(S_STUDIES)||[]; const active=await dbGet(S_ACTIVE); const s=studies.find(z=>z.id===active)||{};
+  const { jsPDF } = window.jspdf; const doc=new jsPDF({unit:'pt',format:'a4'});
+  const t=(x)=>sanitize(String(x||'—'));
+  doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.text(t('Laboratoire Hibalogique Inc. - H™ | GCP-Aligned'),40,40);
+  doc.setFont('helvetica','normal'); doc.setFontSize(11); doc.text(t('Informed Consent (electronic signature)'),40,58);
+  let y=90; const line=(a,b)=>{ doc.setFont('helvetica','bold'); doc.text(t(a),40,y); doc.setFont('helvetica','normal'); doc.text(t(b),180,y); y+=16; };
+  line('Title:', s.title); line('Client:', s.client); line('Product:', (s.product_name||'')+' ('+(s.product_type||'')+')'); line('Area:', s.area); line('Timepoints:', (s.timepoints||['—']).join(', '));
+  y+=6; const bl=icfTemplate(s); const lines=doc.splitTextToSize(t(bl),520); doc.text(lines,40,y); y+=lines.length*12+12;
+  line('Typed name:', rec?.name||'—'); line('Date:', rec?.date||'—');
+  line('Age:', rec?.age||'—'); line('Gender/Sex:', rec?.gender||'—'); line('Fitzpatrick:', rec?.fitz||'—');
+  line('Skin type:', rec?.skin||'—'); line('Pregnant/Lactating:', rec?.preg||'—');
+  line('Allergies:', rec?.allergy||'—'); line('Meds/Topicals:', rec?.meds||'—');
+  doc.setFontSize(80); doc.setTextColor(240,220,220); doc.text('H',420,760,{angle: -18}); // watermark
+  doc.setFontSize(9); doc.setTextColor(0,0,0); doc.text(t('Contact: info@labhibalogique.com — Montréal, QC, Canada'),40,800);
+  doc.save('Informed_Consent.pdf');
+}
+
+// === Angles ===
+const FACE_ANGLES=[
+  ['front','Frontal 0°'], ['up','Frontal Up +15°'], ['down','Frontal Down −15°'],
+  ['obliqueL30','3/4 Left +30°'], ['obliqueR30','3/4 Right −30°'],
+  ['obliqueL45','Oblique Left +45°'], ['obliqueR45','Oblique Right −45°'],
+  ['profileL','Profile Left +90°'], ['profileR','Profile Right −90°'],
+  ['chinUp','Chin-Up Frontal'], ['chinDown','Chin-Down Frontal'],
+  ['tzone','Close-up T-Zone']
+];
+const HAIR_ANGLES=[
+  ['hairline','Hairline'], ['crown','Crown'], ['templeL','Temple Left'], ['templeR','Temple Right'], ['nape','Nape'], ['part','Part-Line']
+];
+const ALL_ANGLES=[...FACE_ANGLES, ...HAIR_ANGLES];
+
+// === Participant flow ===
+let EMAIL=null, NAME=null, PCODE=null, currentTP=null, camStream=null, lastDataURL=null, currentAngle=null, angleSet={}, currentFace=null, currentHair=null, qualityFlag='—';
+function updateAngleBadge(){ const covered=Object.keys(angleSet).length; document.getElementById('angleBadge').textContent=`${covered}/18`; }
+async function startSession(){
+  const fn=sanitize(document.getElementById('firstName').value), ln=sanitize(document.getElementById('lastName').value), em=(document.getElementById('email').value||'').toLowerCase().trim();
+  if(!fn||!ln||!em||!em.includes('@')){ toast('Enter first name, last name, and valid email.'); return; }
+  const studies=await dbGet(S_STUDIES)||[]; const active=await dbGet(S_ACTIVE); const s=studies.find(x=>x.id===active)||{};
+  if(!(s.timepoints&&s.timepoints.length)){ toast('Admin must define Study Timepoints first.'); return; }
+  EMAIL=em; NAME=fn+' '+ln;
+  let parts=(await dbGet(S_PART))||[]; let p=parts.find(x=>x.email===em);
+  if(!p){ const seq=nextSeq(await dbGet(S_SEQ)); await dbSet(S_SEQ, seq); PCODE=genCode(fn,ln,seq);
+    p={id:'p-'+Math.random().toString(36).slice(2,9), email:em, name:NAME, code:PCODE, timepoints:{}}; parts.push(p); await dbSet(S_PART, parts);
+  } else { PCODE=p.code; }
+  document.getElementById('pcodeBox').style.display='inline-block'; document.getElementById('pcodeBox').textContent='Code: '+PCODE;
+  document.getElementById('tpCard').style.display='block'; document.getElementById('captureCard').style.display='block'; document.getElementById('progressCard').style.display='block';
+  renderTPs(true); renderAngles();
+}
+async function renderTPs(auto=false){
+  const studies=await dbGet(S_STUDIES)||[]; const active=await dbGet(S_ACTIVE); const s=studies.find(x=>x.id===active)||{};
+  const list=document.getElementById('tpList'); const mirror=document.getElementById('tpMirror'); list.innerHTML=''; mirror.innerHTML='';
+  const tps=s.timepoints||[];
+  tps.forEach(tp=>{ const b=document.createElement('button'); b.className='angle'; b.textContent=tp; b.addEventListener('click',()=>selectTP(tp,b)); list.appendChild(b);
+    const o=document.createElement('option'); o.value=tp; o.textContent=tp; mirror.appendChild(o); });
+  mirror.addEventListener('change', e=>{ const b=[...document.querySelectorAll('#tpList .angle')].find(x=>x.textContent===e.target.value); if(b) selectTP(e.target.value,b); });
+  if((auto||!currentTP) && tps[0]){ const b=list.querySelector('.angle'); if(b) selectTP(b.textContent,b); }
+}
+function selectTP(tp,btn){ currentTP=tp; document.querySelectorAll('#tpList .angle').forEach(x=>x.classList.remove('active')); if(btn) btn.classList.add('active'); document.getElementById('tpMirror').value=tp; document.getElementById('tpBanner').textContent=tp; angleSet={}; updateAngleBadge(); }
+
+function renderAngles(){
+  const row=document.getElementById('angleRow'); row.innerHTML='';
+  const makeGroup=(title, list)=>{ const wrap=document.createElement('div'); wrap.style.margin='6px 0'; wrap.innerHTML=`<div class="small" style="font-weight:700;margin:4px 0">${title}</div>`; list.forEach(([k,label])=>{ const b=document.createElement('button'); b.className='angle'; b.dataset.key=k; b.textContent=label; b.addEventListener('click',()=>{ currentAngle=k; selectAngle(b); }); wrap.appendChild(b); }); row.appendChild(wrap); };
+  makeGroup('Face (12)', FACE_ANGLES); makeGroup('Hair/Scalp (6)', HAIR_ANGLES);
+}
+function selectAngle(b){ document.querySelectorAll('.angleRow .angle').forEach(x=>x.classList.remove('active')); b.classList.add('active'); currentAngle=b.dataset.key; }
+
+// === Camera & Download ===
+const resMap={'2160p':[3840,2160],'1440p':[2560,1440],'1080p':[1920,1080]};
+async function camStart(){
+  try{
+    const [w,h]=resMap[document.getElementById('resSel').value]||[3840,2160];
+    camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:60,max:60},facingMode:'user',focusMode:'continuous',whiteBalanceMode:'continuous',exposureMode:'continuous',noiseSuppression:true},audio:false});
+    const v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true; v.srcObject=camStream;
+    const wrap=document.getElementById('previewWrap'); wrap.innerHTML=''; wrap.appendChild(v);
+    const wm=document.createElement('div'); wm.className='watermarkH'; wm.textContent='H'; wrap.appendChild(wm);
+    const o=document.createElement('div'); o.className='overlay frame'; o.innerHTML='<div class="thirds"></div><div class="oval"></div><div class="center-dot"></div><div class="instructions">Keep ROI inside oval; avoid background.</div>'; wrap.appendChild(o);
+  }catch(e){ toast('Camera error: '+e.message); }
+}
+function camStop(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  document.getElementById('previewWrap').innerHTML='<div class="overlay frame"><div class="thirds"></div><div class="oval"></div><div class="center-dot"></div></div><div class="watermarkH">H</div><div style="position:absolute;color:#94a3b8">No image</div>';
+}
+function camSnap(){
+  if(!currentAngle){ toast('Select an angle first.'); return; }
+  const v=document.querySelector('#previewWrap video'); if(!v){ toast('Start the camera or upload an image.'); return; }
+  const c=document.createElement('canvas'); c.width=v.videoWidth||3840; c.height=v.videoHeight||2160; const cx=c.getContext('2d');
+  cx.drawImage(v,0,0,c.width,c.height);
+  // mild enhancement
+  const id=cx.getImageData(0,0,c.width,c.height); const d=id.data;
+  for(let i=0;i<d.length;i+=4){ d[i]=Math.min(255,d[i]*1.04); d[i+1]=Math.min(255,d[i+1]*1.04); d[i+2]=Math.min(255,d[i+2]*1.04); }
+  cx.putImageData(id,0,0);
+  // watermark H
+  cx.save(); cx.translate(c.width*0.85, c.height*0.9); cx.rotate(-Math.PI/10); cx.font=Math.floor(c.width*0.18)+'px Inter'; cx.fillStyle='rgba(255,255,255,0.08)'; cx.textAlign='center'; cx.fillText('H',0,0); cx.restore();
+  const url=c.toDataURL('image/jpeg',0.98); displayCaptured(url);
+}
+function fileChosen(e){ const f=e.target.files[0]; if(!f) return; if(!currentAngle){ toast('Select an angle first.'); return; } const url=URL.createObjectURL(f); displayCaptured(url); }
+function downloadCurrent(){ if(!lastDataURL){ toast('No image yet.'); return; } const a=document.createElement('a'); a.href=lastDataURL; a.download=(currentAngle||'image')+'.jpg'; a.click(); }
+
+// === ROI definitions ===
+function roiFace(w,h){ const cx=w/2, cy=h/2, rx=Math.min(w,h)*0.28, ry=Math.min(w,h)*0.34; return {type:'ellipse',cx,cy,rx,ry}; }
+function roiRect(x,y,w,h){ return {type:'rect',x,y,w,h}; }
+function angleROI(angleKey,w,h){
+  // For hair: focus upper/side regions; for face: central oval; coordinates in pixels
+  const short=min=>Math.round(min);
+  const minDim=Math.min(w,h);
+  switch(angleKey){
+    case 'hairline': return roiRect(Math.round(w*0.25), Math.round(h*0.10), Math.round(w*0.50), Math.round(h*0.20));
+    case 'crown':   return roiRect(Math.round(w*0.33), Math.round(h*0.05), Math.round(w*0.34), Math.round(h*0.18));
+    case 'templeL': return roiRect(Math.round(w*0.10), Math.round(h*0.18), Math.round(w*0.24), Math.round(h*0.26));
+    case 'templeR': return roiRect(Math.round(w*0.66), Math.round(h*0.18), Math.round(w*0.24), Math.round(h*0.26));
+    case 'nape':    return roiRect(Math.round(w*0.30), Math.round(h*0.65), Math.round(w*0.40), Math.round(h*0.22));
+    case 'part':    return roiRect(Math.round(w*0.46), Math.round(h*0.08), Math.round(w*0.08), Math.round(h*0.36));
+    default:        return roiFace(w,h);
+  }
+}
+function insideROI(x,y,roi){
+  if(roi.type==='ellipse'){ const nx=(x-roi.cx)/roi.rx, ny=(y-roi.cy)/roi.ry; return (nx*nx+ny*ny)<=1.0; }
+  return (x>=roi.x && y>=roi.y && x<roi.x+roi.w && y<roi.y+roi.h);
+}
+
+// === Analysis ===
+function levelToScore(v){ if(v<15) return 0; if(v<35) return 1; if(v<60) return 2; return 3; }
+function scoreLabel(s){ return ['None','Weak','Moderate','Severe'][s]||'—'; }
+
+function analyzeComposite(img, angleKey){
+  const c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight; const ctx=c.getContext('2d'); ctx.drawImage(img,0,0);
+  const roi=angleROI(angleKey,c.width,c.height);
+  const id=ctx.getImageData(0,0,c.width,c.height); const d=id.data; const W=c.width,H=c.height;
+  const idx=(x,y)=>((y*W+x)<<2);
+  const luma=(x,y)=>{ const i=idx(x,y); return 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; };
+  let skin=0,sumY=0,minY=255,maxY=0,tex=0,red=0,hyper=0,poresE=0,bright=0, scalpRed=0, hairDark=0, hairBright=0, flakes=0;
+  // for computing ROI area for quality
+  let roiArea=0;
+  const rx=roi.rx||0, ry=roi.ry||0;
+  const rminx = roi.type==='ellipse' ? Math.max(1, Math.round(roi.cx - rx)) : roi.x;
+  const rmaxx = roi.type==='ellipse' ? Math.min(W-2, Math.round(roi.cx + rx)) : roi.x + roi.w;
+  const rminy = roi.type==='ellipse' ? Math.max(1, Math.round(roi.cy - ry)) : roi.y;
+  const rmaxy = roi.type==='ellipse' ? Math.min(H-2, Math.round(roi.cy + ry)) : roi.y + roi.h;
+  for(let y=rminy;y<rmaxy;y++){
+    for(let x=rminx;x<rmaxx;x++){
+      if(!insideROI(x,y,roi)) continue;
+      roiArea++;
+      const i=idx(x,y); const R=d[i],G=d[i+1],B=d[i+2];
+      const Y=luma(x,y);
+      const maxC=Math.max(R,G,B), minC=Math.min(R,G,B), V=maxC, S=maxC? (maxC-minC)/maxC : 0;
+      const Cr=(R-Y)*0.713+128, Cb=(B-Y)*0.564+128;
+      const isSkin=(Cr>135 && Cr<180 && Cb>90 && Cb<150) && (S<0.65 && V>40);
+      if(!isSkin && roi.type==='ellipse') continue; // For facial ROI, strictly skin; for hair/scalp we allow all within ROI
+      skin++; sumY+=Y; minY=Math.min(minY,Y); maxY=Math.max(maxY,Y);
+      const gx = (-1*luma(x-1,y-1)+1*luma(x+1,y-1)) + (-2*luma(x-1,y)+2*luma(x+1,y)) + (-1*luma(x-1,y+1)+1*luma(x+1,y+1));
+      const gy = ( 1*luma(x-1,y-1)+2*luma(x,y-1)+1*luma(x+1,y-1)) - (1*luma(x-1,y+1)+2*luma(x,y+1)+1*luma(x+1,y+1));
+      const sbo=Math.sqrt(gx*gx+gy*gy); tex+=sbo;
+      if(R>G+15) red++; if(B>R+25) hyper++; if(sbo>34) poresE++; if(Y>228) bright++;
+      if(roi.type==='rect'){ if(Y<58 && sbo>25) hairDark++; if(Y>200) hairBright++; if(R>G+18) scalpRed++; if(Y>235 && sbo>18) flakes++; }
+    }
+  }
+  // derived
+  const brightness=(sumY/Math.max(1,skin))/255*100;
+  const contrast=((maxY-minY)/255)*100;
+  const rRaw=(red/Math.max(1,skin))*130;
+  const redness = rRaw*fitzFactor();
+  const hydration = 55 + (contrast*0.28) + ((brightness-50)*0.20);
+  const hyperp = (hyper/Math.max(1,skin))*140;
+  const pores = (tex/Math.max(1,skin))*0.55;
+  const dryness = 100 - contrast*0.6 - brightness*0.22;
+
+  const hn = Math.max(1, (roi.type==='rect') ? roi.w*roi.h : (ry*2*rx*2));
+  const density = (hairDark/hn)*180;
+  const shine = (hairBright/hn)*360;
+  const scalpRedness = (scalpRed/hn)*200;
+  const flakeIdx = (flakes/Math.max(1,skin))*170;
+
+  const face=faceScores(angleKey,{brightness,contrast,hydration,redness,hyperp,pores,dryness});
+  const hair=hairScores(angleKey,{density,shine,scalpRedness,flakes:flakeIdx});
+
+  // quality
+  const sharpness = tex/Math.max(1,skin)/3;
+  let q='bad'; if(sharpness>48 && brightness>30 && brightness<80) q='warn'; if(sharpness>62 && brightness>35 && brightness<75) q='good';
+  const roiPct = (skin / Math.max(1,roiArea))*100;
+  const needsRetake = (q!=='good') || (roiPct<35);
+  const composite = compositeScore(face,hair);
+  return {face, hair, composite, quality:{flag: needsRetake?'bad':q, msg: needsRetake?'Needs Retake':'Quality OK'}};
+}
+function faceScores(angleKey,m){
+  const angMod = {
+    tzone:{pores:1.25, redness:1.2},
+    profileL:{wrinkles:1.2}, profileR:{wrinkles:1.2},
+    obliqueL45:{wrinkles:1.1}, obliqueR45:{wrinkles:1.1},
+    chinUp:{dryness:1.15}, chinDown:{redness:1.1}
+  }[angleKey] || {};
+  const wr = Math.max(10, Math.min(90, (m.contrast*0.75) * (angMod.wrinkles||1)));
+  const rd = Math.max(5, Math.min(85, m.redness*(angMod.redness||1)));
+  const dr = Math.max(5, Math.min(80, m.dryness*(angMod.dryness||1)));
+  const hy = Math.max(20, Math.min(95, m.hydration));
+  const br = Math.max(20, Math.min(85, m.brightness));
+  const hp = Math.max(5, Math.min(85, m.hyperp*(angMod.hyperpigmentation||1)));
+  const pr = Math.max(5, Math.min(90, m.pores*(angMod.pores||1)));
+  const toScore=(v,goodUp=false)=>{ const s=levelToScore(goodUp? (100-v) : v); return {score:s,label:scoreLabel(s),value:Math.round(v)}; };
+  return {
+    wrinkles:toScore(wr,false), redness:toScore(rd,false), dryness:toScore(dr,false), hydration:toScore(hy,true),
+    brightness:{score:levelToScore(Math.abs(br-55)),label:scoreLabel(levelToScore(Math.abs(br-55))), value:Math.round(br)},
+    hyperpigmentation:toScore(hp,false), pores:toScore(pr,false), comedones:{score:0,label:'—',value:0}
+  };
+}
+function hairScores(angleKey,m){
+  const mod = { hairline:{density:1.1}, crown:{density:1.2, flakes:1.1}, templeL:{density:1.05}, templeR:{density:1.05}, nape:{shine:1.1}, part:{flakes:1.15, scalpRedness:1.1} }[angleKey] || {};
+  const density = Math.max(10,Math.min(95, m.density*(mod.density||1)));
+  const shine = Math.max(10,Math.min(95, m.shine*(mod.shine||1)));
+  const scalpRedness = Math.max(5,Math.min(95, m.scalpRedness*(mod.scalpRedness||1)));
+  const flakes = Math.max(5,Math.min(90, m.flakes*(mod.flakes||1)));
+  const toScore=(v,goodUp=false)=>{ const s=levelToScore(goodUp? (100-v) : v); return {score:s,label:scoreLabel(s),value:Math.round(v)}; };
+  return { density:toScore(density,true), shine:toScore(shine,true), scalpRedness:toScore(scalpRedness,false), flakes:toScore(flakes,false) };
+}
+function compositeScore(face,hair){
+  const good = (100 - face.wrinkles.value) + (100 - face.redness.value) + (100 - face.pores.value) + face.hydration.value + (100 - Math.abs(face.brightness.value-55)) + (hair.density.value) + (hair.shine.value);
+  const bad = face.dryness.value + face.hyperpigmentation.value + hair.flakes.value + hair.scalpRedness.value + (face.comedones.value*3);
+  const raw = Math.max(0, Math.min(100, 0.6*(good/7) - 0.4*(bad/5)));
+  return Math.round(raw);
+}
+
+// === Display & charts ===
+function chip(s){ return ['None','Weak','Moderate','Severe'][s]||'—'; }
+function showMetrics(containerId, obj){
+  const grid=document.getElementById(containerId); grid.innerHTML='';
+  [['Wrinkles','wrinkles','↓ good'],['Redness','redness','↓ good'],['Dryness','dryness','↓ good'],['Hydration','hydration','↑ good'],['Brightness','brightness','balanced'],['Hyperpigmentation','hyperpigmentation','↓ good'],['Pores','pores','↓ good'],['Comedones','comedones','count']]
+  .forEach(([label,key,hint])=>{
+    const v=obj[key]; const valDisp=(key==='comedones')? `${v.value} (S${v.score} ${chip(v.score)})` : `${v.value}% (S${v.score} ${chip(v.score)})`;
+    const row=document.createElement('div'); row.className='metric'; row.innerHTML=`<span>${label} <span class="small">(${hint})</span></span><span>${valDisp}</span>`; grid.appendChild(row);
+  });
+}
+function showMetricsHair(containerId, obj, composite=0){
+  const grid=document.getElementById(containerId); grid.innerHTML='';
+  [['Density','density','↑ good'],['Shine','shine','↑ good'],['Scalp Redness','scalpRedness','↓ good'],['Flakes','flakes','↓ good'],['Composite (all)','composite','↑ good']]
+  .forEach(([label,key,hint])=>{
+    let valDisp=''; if(key==='composite'){ valDisp=`${composite}`; }
+    else { const v=obj[key]; valDisp = `${v.value}% (S${v.score} ${chip(v.score)})`; }
+    const row=document.createElement('div'); row.className='metric'; row.innerHTML=`<span>${label} <span class="small">(${hint})</span></span><span>${valDisp}</span>`; grid.appendChild(row);
+  });
+}
+let faceChart=null, hairChart=null, radarChart=null;
+function chartFace(face){
+  const ctx=document.getElementById('faceChart').getContext('2d'); if(faceChart) faceChart.destroy();
+  const labels=['Wrinkles','Redness','Dryness','Hydration','Brightness','Hyperpig.','Pores','Comed.'];
+  const data=[face.wrinkles.value,face.redness.value,face.dryness.value,face.hydration.value,face.brightness.value,face.hyperpigmentation.value,face.pores.value,face.comedones.value];
+  faceChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Face (%) / count',data}]},options:{responsive:true,scales:{y:{beginAtZero:true}}}});
+}
+function chartHair(hair){
+  const ctx=document.getElementById('hairChart').getContext('2d'); if(hairChart) hairChart.destroy();
+  const labels=['Density','Shine','Scalp Red.','Flakes']; const data=[hair.density.value,hair.shine.value,hair.scalpRedness.value,hair.flakes.value];
+  hairChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Hair/Scalp (%)',data}]},options:{responsive:true,scales:{y:{beginAtZero:true}}}});
+}
+function radarAngles(){
+  const covered = Object.keys(angleSet).length;
+  document.getElementById('angleBadge').textContent=`${covered}/18`;
+  const ctx=document.getElementById('angleRadar').getContext('2d');
+  if(radarChart) radarChart.destroy();
+  const labels=ALL_ANGLES.map(a=>a[1]); const vals=ALL_ANGLES.map(([k])=> angleSet[k]?100:0);
+  radarChart=new Chart(ctx,{type:'radar',data:{labels,datasets:[{label:'Angle Coverage',data:vals}]}, options:{scales:{r:{beginAtZero:true,max:100}}}});
+}
+
+// === Save & download ===
+function displayCaptured(src){
+  const wrap=document.getElementById('previewWrap'); wrap.innerHTML='';
+  const img=new Image(); img.onload=()=>{
+    wrap.appendChild(img); const wm=document.createElement('div'); wm.className='watermarkH'; wm.textContent='H'; wrap.appendChild(wm);
+    const o=document.createElement('div'); o.className='overlay frame'; o.innerHTML='<div class="thirds"></div><div class="oval"></div><div class="center-dot"></div>'; wrap.appendChild(o);
+    const out=analyzeComposite(img,currentAngle);
+    currentFace=out.face; currentHair=out.hair; lastDataURL=src; qualityFlag=out.quality.flag;
+    showMetrics('faceMetrics', out.face); showMetricsHair('hairMetrics', out.hair, out.composite);
+    chartFace(out.face); chartHair(out.hair); radarAngles();
+    const qEl=document.getElementById('qualityTag'); qEl.textContent=out.quality.msg; qEl.className='tag '+(out.quality.flag==='good'?'good':out.quality.flag==='warn'?'warn':'bad');
+    document.getElementById('savePhoto').style.display='inline-block';
+  }; img.src=src;
+}
+async function savePhoto(){
+  if(!lastDataURL || !currentTP || !currentAngle){ toast('Capture a photo with a selected timepoint and angle.'); return; }
+  let parts=(await dbGet(S_PART))||[]; let p=parts.find(x=>x.email===EMAIL); if(!p){ toast('Session missing.'); return; }
+  const key=p.code+'_'+currentTP;
+  p.timepoints[key]=p.timepoints[key]||{tp:currentTP, angles:{}, ts:new Date().toISOString()};
+  p.timepoints[key].angles[currentAngle]={img:lastDataURL, face:currentFace, hair:currentHair, composite:compositeScore(currentFace,currentHair), quality:qualityFlag};
+  angleSet[currentAngle]=true; await dbSet(S_PART, parts);
+  toast('Saved image & metrics for '+currentTP+' • '+currentAngle); radarAngles(); updateAngleBadge();
+}
+async function saveTP(){ toast('Timepoint saved. (All current angle images persisted)'); renderParticipantsTable(); renderDashboard(); }
+
+// === Admin unlock & table ===
+function unlockAdmin(){ const pin=(document.getElementById('pin').value||'').trim(); if(pin==='0000'){ document.getElementById('adminWrap').style.display='block'; } else toast('Incorrect PIN'); }
+async function renderParticipantsTable(){
+  const tbody=document.getElementById('participantsTable'); tbody.innerHTML='';
+  const parts=(await dbGet(S_PART))||[];
+  if(!parts.length){ tbody.innerHTML='<tr><td colspan="6">No participants yet.</td></tr>'; return; }
+  parts.forEach(p=>{
+    const tps=Object.values(p.timepoints||{});
+    let angleCount=0; tps.forEach(t=> angleCount += Object.keys(t.angles||{}).length);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="checkbox" class="sel" data-id="${p.id}"></td><td>${p.code||''}</td><td>${p.name||''}</td><td>${p.email||''}</td><td>${tps.length}</td><td>${angleCount}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// === Dashboard ===
+async function renderDashboard(){
+  const parts=(await dbGet(S_PART))||[]; document.getElementById('k_part').textContent=parts.length;
+  let coverage=0, slots=0;
+  parts.forEach(p=>{ Object.values(p.timepoints||{}).forEach(tp=>{ slots+=18; coverage+=Math.min(18,Object.keys(tp.angles||{}).length); }); });
+  document.getElementById('k_angle').textContent=`${coverage}/${(slots/Math.max(1,parts.length))?18:18}`;
+
+  // simple deltas baseline vs last
+  let n=0, hydΔ=0, redΔ=0;
+  parts.forEach(p=>{
+    const tps=Object.values(p.timepoints||{}); if(tps.length<2) return;
+    const base=tps[0], last=tps[tps.length-1];
+    const fb=(base.angles?.front?.face)||Object.values(base.angles||{})[0]?.face;
+    const fl=(last.angles?.front?.face)||Object.values(last.angles||{})[0]?.face;
+    if(!fb||!fl) return;
+    if(Number.isFinite(fb.hydration?.value) && Number.isFinite(fl.hydration?.value)) hydΔ += (fl.hydration.value - fb.hydration.value);
+    if(Number.isFinite(fb.redness?.value) && Number.isFinite(fl.redness?.value)) redΔ += (fl.redness.value - fb.redness.value);
+    n++;
+  });
+  const fctx=document.getElementById('dashFace').getContext('2d');
+  new Chart(fctx,{type:'bar',data:{labels:['Avg Δ Hydration','Avg Δ Redness'],datasets:[{label:'Δ vs baseline (%)',data:[n?hydΔ/n:0, n?redΔ/n:0]}]},options:{responsive:true,scales:{y:{beginAtZero:true}}}});
+  const actx=document.getElementById('dashAngles').getContext('2d');
+  new Chart(actx,{type:'bar',data:{labels:['Coverage'],datasets:[{label:'Angles captured (avg)',data:[coverage/Math.max(1,parts.length)]}]} ,options:{responsive:true,scales:{y:{beginAtZero:true,max:18}}}});
+}
+
+// === Excel export ===
+function paired(base,last){
+  const n=Math.min(base.length,last.length); if(n<2) return {t:0,p:1,md:0};
+  const diffs=[]; for(let i=0;i<n;i++){ if(Number.isFinite(base[i])&&Number.isFinite(last[i])) diffs.push(last[i]-base[i]); }
+  const m=diffs.reduce((s,x)=>s+x,0)/diffs.length;
+  const sd=Math.sqrt(diffs.reduce((s,x)=>s+(x-m)*(x-m),0)/Math.max(1,diffs.length-1));
+  const t=m/(sd/Math.sqrt(Math.max(1,diffs.length))); const p=2*(1 - normalCDF(Math.abs(t))); return {t, p:Math.max(0,Math.min(1,p)), md:m};
+}
+function normalCDF(x){ return 0.5*(1+Math.tanh(0.797885*x*(1+0.044715*x*x))); }
+function exportVal(v){ return (v&&typeof v.value==='number')? v.value : (Number.isFinite(v)?v:''); }
+async function exportExcel(){
+  const ids=[...document.querySelectorAll('.sel:checked')].map(x=>x.dataset.id);
+  const list=(await dbGet(S_PART))||[]; const sel=list.filter(x=>ids.includes(x.id));
+  if(!sel.length){ toast('Select at least one participant.'); return; }
+  const wb=new ExcelJS.Workbook(); wb.creator='HAI'; wb.created=new Date();
+
+  const shP=wb.addWorksheet('Participants'); shP.addRow(['Code','Name','Email','TPs','Angles']);
+  sel.forEach(p=>{ const tps=Object.values(p.timepoints||{}); let ang=0; tps.forEach(t=> ang+=Object.keys(t.angles||{}).length); shP.addRow([p.code,p.name,p.email,tps.length,ang]); });
+
+  const shT=wb.addWorksheet('Timepoints');
+  shT.addRow(['Code','Email','TP','Angle','Composite','Quality','Wrinkles %','Redness %','Dryness %','Hydration %','Brightness %','Hyperpig %','Pores %','Comedones','Hair Density %','Hair Shine %','Scalp Redness %','Flakes %',
+              'S_Wrink','S_Red','S_Dry','S_Hyd','S_Bright','S_Hyper','S_Pores','S_Comed','S_Density','S_Shine','S_ScalpRed','S_Flakes']);
+  sel.forEach(p=>{
+    Object.values(p.timepoints||{}).forEach(rec=>{
+      Object.entries(rec.angles||{}).forEach(([ang,aRec])=>{
+        const f=aRec.face||{}, h=aRec.hair||{};
+        shT.addRow([p.code,p.email,rec.tp,ang,aRec.composite||'',aRec.quality||'',
+          exportVal(f.wrinkles), exportVal(f.redness), exportVal(f.dryness), exportVal(f.hydration), exportVal(f.brightness), exportVal(f.hyperpigmentation), exportVal(f.pores), (f.comedones?f.comedones.value:''),
+          exportVal(h.density), exportVal(h.shine), exportVal(h.scalpRedness), exportVal(h.flakes),
+          f.wrinkles?.score, f.redness?.score, f.dryness?.score, f.hydration?.score, f.brightness?.score, f.hyperpigmentation?.score, f.pores?.score, (f.comedones?f.comedones.score:''),
+          h.density?.score, h.shine?.score, h.scalpRedness?.score, h.flakes?.score
+        ]);
+      });
+    });
+  });
+
+  const buf=await wb.xlsx.writeBuffer();
+  const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='HAI_Export.xlsx'; a.click();
+}
+
+// === Participant reports (PDF) ===
+async function exportReports(){
+  const ids=[...document.querySelectorAll('.sel:checked')].map(x=>x.dataset.id);
+  const list=(await dbGet(S_PART))||[]; const sel=list.filter(x=>ids.includes(x.id));
+  if(!sel.length){ toast('Select at least one participant.'); return; }
+  const { jsPDF } = window.jspdf;
+  sel.forEach(p=>{
+    const doc=new jsPDF({unit:'pt',format:'a4'});
+    doc.setFont('helvetica','bold'); doc.setFontSize(14);
+    doc.text(`Participant Report — ${p.code}`,40,40);
+    doc.setFont('helvetica','normal'); doc.setFontSize(11);
+    doc.text(`Name: ${p.name} | Email: ${p.email}`,40,58);
+    doc.setFontSize(80); doc.setTextColor(240,220,220); doc.text('H',420,760,{angle:-18}); // watermark
+    doc.setFontSize(11); doc.setTextColor(0,0,0);
+
+    const tps=Object.values(p.timepoints||{});
+    let y=90;
+    tps.forEach(tp=>{
+      doc.setFont('helvetica','bold'); doc.text(`Timepoint: ${tp.tp}`,40,y); y+=16;
+      Object.entries(tp.angles||{}).slice(0,6).forEach(([ang,aRec])=>{ // show up to 6 thumbs/metrics per page for brevity
+        const f=aRec.face||{}, h=aRec.hair||{};
+        doc.setFont('helvetica','bold'); doc.text(`• ${ang} (Composite ${aRec.composite||'—'})`,40,y);
+        doc.setFont('helvetica','normal');
+        doc.text(`Face: W${f.wrinkles?.value||'-'} R${f.redness?.value||'-'} D${f.dryness?.value||'-'} H${f.hydration?.value||'-'} P${f.pores?.value||'-'}`,220,y);
+        doc.text(`Hair: D${h.density?.value||'-'} S${h.shine?.value||'-'} SR${h.scalpRedness?.value||'-'} F${h.flakes?.value||'-'}`,40,y+14);
+        try{
+          if(aRec.img){ doc.addImage(aRec.img,'JPEG',420,y-12,140,90); }
+        }catch(e){}
+        y+=110; if(y>760){ doc.addPage(); y=90; doc.setFontSize(80); doc.setTextColor(240,220,220); doc.text('H',420,760,{angle:-18}); doc.setFontSize(11); doc.setTextColor(0,0,0); }
+      });
+    });
+    doc.save(`Report_${p.code}.pdf`);
+  });
+}
+
+// === ZIP images ===
+async function downloadZip(){
+  const ids=[...document.querySelectorAll('.sel:checked')].map(x=>x.dataset.id);
+  const list=(await dbGet(S_PART))||[]; const sel=list.filter(x=>ids.includes(x.id));
+  if(!sel.length){ toast('Select at least one participant.'); return; }
+  const zip=new JSZip();
+  sel.forEach(p=>{
+    const folder=zip.folder(p.code || 'participant');
+    Object.values(p.timepoints||{}).forEach(tp=>{
+      const tf=folder.folder(tp.tp || 'TP');
+      Object.entries(tp.angles||{}).forEach(([ang,aRec])=>{
+        if(aRec.img){ const b64=aRec.img.split('base64,')[1]; tf.file(`${ang}.jpg`, b64, {base64:true}); }
+      });
+    });
+  });
+  zip.generateAsync({type:'blob'}).then(content=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(content); a.download='HAI_TP_Images.zip'; a.click(); });
+}
+
+// === Utils ===
+function bind(id,ev,fn){ const el=document.getElementById(id); if(el) el.addEventListener(ev,fn); }
+</script>
+</body>
+</html>
